@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+
+# 빌드 산출물 / 중간 산출물 (디렉토리는 .gitkeep으로 유지)
+output/*
+!output/.gitkeep
+!output/README.md
+_workspace/*
+!_workspace/.gitkeep
+!_workspace/README.md
+_workspace_prev/
+
+# 사용자 데이터 (실제 와인 리스트/이미지/로고는 추적 안 함)
+data/wines/*
+!data/wines/list.example.csv
+data/images/*
+!data/images/.gitkeep
+data/logos/*
+!data/logos/.gitkeep
+
+# OS / 에디터
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# pptx 임시 파일
+~$*.pptx

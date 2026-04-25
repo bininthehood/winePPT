@@ -142,14 +142,74 @@ xlsx 입력을 그대로 활용:
 
 `producer_story_raw`/`tasting_notes_raw`/`winemaking_raw`는 **원어 그대로** 저장. content-writer가 한국어 카피로 변환.
 
-## 절차
+## 절차 (토큰 최적화 적용)
 
-1. xlsx 행에서 `winery`, `product_name`, `vintage` 추출
-2. 위 검색 쿼리 패턴으로 1차 검색
-3. 출처 2개 이상 확인되는 필드부터 채움
-4. 미해결 필드는 `null` + `unresolved` 배열에 기록
-5. 모든 출처 URL을 `sources`에 기록
-6. `_workspace/{wine_code}_research.json` 저장
+각 단계에서 **결정적 소스 우선 → 캐시 → 마지막 LLM 검색** 순서로 진행한다. 같은 와이너리의 다른 와인은 대부분 LLM 호출 없이 처리된다.
+
+### Step 0: 와이너리 캐시 확인 (LLM 무관)
+
+```python
+from src.winery_cache import slug, get_cached, apply_to_research
+s = slug(input["winery"])
+cached = get_cached(s)
+research = {"_input": input, "wine_code": input["wine_code"]}
+if cached:
+    apply_to_research(research, cached)  # winery_kr, region, producer_story 채워짐
+```
+
+캐시에서 채워진 필드(`winery_kr`, `region`, `producer_story_raw`, `producer_story_kr`, `official_url`)는 추가 검색 불요.
+
+### Step 1: Wikipedia 직접 fetch (LLM 무관)
+
+```python
+from src.wiki_fetcher import fetch_winery
+wiki = fetch_winery(input["winery"])
+# region/country가 캐시에 없으면 wiki 결과로 채움
+if research.get("region", {}).get("country_en") is None:
+    research["region"] = {
+        "country_en": wiki.get("country_en"), "country_kr": wiki.get("country_kr"),
+        "subregion_en": wiki.get("subregion_en"), "subregion_kr": wiki.get("subregion_kr"),
+    }
+```
+
+대부분의 유명 와이너리는 Wikipedia에 region/founded/varietals 정보가 있다. 이 단계만으로 region 정보가 채워지면 LLM 검색 1회 절약.
+
+### Step 2: 부족한 필드만 WebSearch (LLM 사용)
+
+이 시점에서 비어있는 필드만 검색:
+- 빈티지별 평가 점수 (`ratings`) — 항상 빈티지 의존, 캐시 불가
+- 정확한 블렌드 % (`varietals[].percent`) — 빈티지에 따라 달라짐
+- 빈티지별 테이스팅 노트 raw (`tasting_notes_raw`)
+- abv (Wikipedia 인포박스에 없는 경우 다수)
+
+위 검색 쿼리 패턴 활용. 검색 결과 0건이면 변형(빈티지 제거, product_name 단순화) 1회 재시도.
+
+### Step 3: 캐시 갱신
+
+```python
+from src.winery_cache import set_cached
+set_cached(s, {
+    "winery_kr": research.get("winery_kr"),
+    "region": research.get("region"),
+    "producer_story_raw": research.get("producer_story_raw"),
+    "official_url": wiki.get("wikipedia_url"),
+}, filled_for_wine=input["wine_code"])
+```
+
+이 와인 처리 후 캐시에 와이너리 레벨 정보를 저장. **다음 와인부터는 Step 0에서 끝남.**
+
+### Step 4: 저장
+
+`_workspace/{wine_code}_research.json` 작성. `unresolved`/`notes` 명시.
+
+## Why this saves tokens
+
+100건 = 21 와이너리 가정:
+
+- producer_story 검색: 100회 → **21회** (캐시로 79회 절약)
+- region 검색: 100회 → **0회** (Wikipedia + 캐시)
+- WebSearch 입력 토큰: 와인당 ~6K → ~1.5K (Wikipedia로 대체된 분)
+- 와인 1건당 평균 토큰: ~150K → ~40K (현재 대비 1/4)
 
 ## 안티패턴
 

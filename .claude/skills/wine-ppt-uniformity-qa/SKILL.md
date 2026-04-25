@@ -258,9 +258,21 @@ soffice --headless --convert-to png --outdir _workspace/previews/ output/FRCD001
 }
 ```
 
+## Python으로 100% 처리 (LLM 호출 0회)
+
+전체 검증 로직은 `src/qa.py`에 구현되어 있다. LLM 추론 없이 통계·정규식·문자열 매칭만으로 충분하다.
+
+```bash
+.venv/bin/python -m src.qa single FR0001     # 단건
+.venv/bin/python -m src.qa batch             # 모든 _workspace/*_merged.json
+```
+
+QA 에이전트는 위 CLI를 Bash로 실행하고 결과 JSON을 그대로 사용자에게 보고한다. 추가 분석이 필요한 경우(예: 사용자가 "왜 outlier인지 설명")에만 LLM이 개입.
+
 ## 안티패턴
 
 - 통과/실패만 보고 → 사용자가 무엇을 봐야 할지 모름. 항상 어떤 슬롯/필드가 문제인지 명시.
 - LibreOffice 변환을 필수로 → 미설치 환경에서 전체 QA가 막힘. 선택 사항으로.
 - 모든 outlier를 fail 처리 → 정상 범위 차이까지 막혀 진행 불가. statistical outlier는 warn으로.
 - 자동 수정 → QA의 책임 범위 밖. 보고만 하고 해당 에이전트에게 재작업 요청.
+- LLM으로 outlier 톤 분석 → 통계로 충분히 detect 가능. LLM 호출 추가 금지.

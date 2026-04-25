@@ -83,9 +83,21 @@ xlsx 와인 리스트 + 와인 이미지 + 와이너리 로고 → 균일한 포
 └── _workspace/                            # 중간 산출물
 ```
 
+**Python 헬퍼 (LLM 호출 최소화):**
+
+| 모듈 | 역할 |
+|------|------|
+| `src/winery_cache.py` | 와이너리 단위 producer_story / region 캐시. 21개 와이너리 × 100건이면 79회 LLM 호출 절약 |
+| `src/wiki_fetcher.py` | Wikipedia REST/API로 region/founded/varietals 결정적 추출 |
+| `src/writer_helpers.py` | winemaking_kr / selling_points / region_text 자동 생성 (정규식·dict) |
+| `src/qa.py` | uniformity-qa 100% Python 구현 (단건 + 배치) |
+| `src/regenerate.py` | merged.json 기반 builder+qa 재실행 (LLM 0회) |
+| `src/ppt_builder.py` | python-pptx 빌드 |
+
 **변경 이력:**
 
 | 날짜 | 변경 내용 | 대상 | 사유 |
 |------|----------|------|------|
 | 2026-04-25 | 초기 하네스 구성 | 전체 | 와인 PPT 자동화 사이드 프로젝트 시작 |
-| 2026-04-25 | xlsx 입력 형식 + 와이너리별 로고로 재구성 | wine-schema, wine-data-research, pptx-template-binding, wine-ppt-pipeline / wine-researcher, schema-validator, ppt-builder | 실제 입력 데이터(test_list.xlsx 한글 컬럼, 와이너리별 로고 21종)에 맞춰 정확히 매핑 |
+| 2026-04-25 | xlsx 입력 형식 + 와이너리별 로고로 재구성 | 스킬 4개 + 에이전트 3개 | 실제 입력 데이터(test_list.xlsx 한글 컬럼, 와이너리별 로고 21종)에 맞춰 정확히 매핑 |
+| 2026-04-25 | 토큰 최적화 — 와이너리 캐시 / Wikipedia fetch / writer 헬퍼 / Python QA / regenerate CLI | src/* 5개 신규 + 관련 스킬 3개 | Pro 플랜 토큰 한도 대비 100건 배치 가능하도록 와인당 ~150K → ~25~40K |

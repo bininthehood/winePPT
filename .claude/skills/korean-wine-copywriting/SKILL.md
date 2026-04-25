@@ -101,6 +101,42 @@ description: 한국 와인 수입사 스타일의 격조 있는 마케팅 카피
 
 확신 없으면 영문 병기: "산조베제 (Sangiovese)" 형태 허용. 그러나 슬롯 길이 제약 우선.
 
+## Python 헬퍼 우선 사용 (토큰 절감)
+
+다음 슬롯은 **`src/writer_helpers.py`의 자동 생성 결과를 먼저 채택**하고, LLM은 검토·보완에만 사용한다:
+
+```python
+from src.writer_helpers import (
+    extract_winemaking_kr, auto_selling_points, format_region_text
+)
+
+# winemaking_kr — 영문 raw에서 정규식 추출
+winemaking_kr = extract_winemaking_kr(research["winemaking_raw"])
+# selling_points — ratings/region 기반 템플릿
+auto_sp = auto_selling_points(research)
+# region 텍스트 (PPT용 포맷)
+region_text = format_region_text(research["region"])
+```
+
+자동 생성이 충분하면 그대로 채택. 부족하거나 어색하면 LLM이 그 슬롯만 다시 작성. **3개 슬롯이 거의 LLM 무관해진다.**
+
+LLM이 반드시 작성해야 하는 슬롯:
+- `tagline` (창의성 필요)
+- `tasting_notes_kr` (영문 노트 → 자연스러운 한국어 의역)
+- `producer_story_kr` (캐시 미존재 시; 캐시 있으면 즉시 재사용)
+
+## 캐시된 producer_story 활용
+
+```python
+from src.winery_cache import slug, get_cached
+s = slug(research["_input"]["winery"])
+cached = get_cached(s)
+if cached and cached.get("producer_story_kr"):
+    content["producer_story_kr"] = cached["producer_story_kr"]  # LLM 호출 0회
+```
+
+같은 와이너리의 다른 빈티지는 producer_story가 동일하므로 무조건 캐시 우선.
+
 ## 길이 압축 전략 (오버플로우 시)
 
 압축 우선순위 (정보 손실 최소부터):

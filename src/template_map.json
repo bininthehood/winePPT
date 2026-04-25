@@ -1,0 +1,105 @@
+{
+  "template_version": "v1",
+  "template_path": "templates/template.pptx",
+  "slots": {
+    "name_kr": {
+      "method": "replace_paragraph",
+      "shape_idx": 15,
+      "para_idx": 0,
+      "format": " {name_kr}"
+    },
+    "name_en": {
+      "method": "replace_paragraph",
+      "shape_idx": 16,
+      "para_idx": 0,
+      "format": "{product_name} {vintage_str}"
+    },
+    "tagline_and_selling_points": {
+      "method": "replace_text_frame_lines",
+      "shape_idx": 17,
+      "lines_template": ["{tagline}", "{selling_points[0]}", "{selling_points[1]}"]
+    },
+    "region_text": {
+      "method": "replace_paragraph",
+      "shape_idx": 8,
+      "para_idx": 0,
+      "format": "{country_kr} ({country_en}) > {subregion_kr} ({subregion_en})"
+    },
+    "varietals_text": {
+      "method": "replace_text_frame_lines",
+      "shape_idx": 10,
+      "format_per_item": "{name_kr}({name_en}) {percent}%",
+      "items_field": "varietals"
+    },
+    "tasting_notes": {
+      "method": "replace_text_frame_lines",
+      "shape_idx": 12,
+      "lines_field": "tasting_notes_kr"
+    },
+    "winemaking": {
+      "method": "replace_text_frame_lines",
+      "shape_idx": 19,
+      "lines_field": "winemaking_kr"
+    },
+    "ratings": {
+      "method": "replace_paragraph",
+      "shape_idx": 13,
+      "para_idx": 0,
+      "format": "{ratings[0].critic}({ratings[0].year}) {ratings[0].score}점"
+    },
+    "abv_text": {
+      "method": "replace_paragraph_in_group",
+      "group_idx": 30,
+      "child_name": "TextBox 65",
+      "format": "{abv}%"
+    },
+    "producer_story": {
+      "method": "replace_text_frame_single_paragraph",
+      "shape_idx": 6,
+      "value_field": "producer_story_kr"
+    },
+    "sweetness_gauge": {
+      "method": "gauge_fill_n_of_5",
+      "group_idx": 3,
+      "rect_names": ["직사각형 4","직사각형 5","직사각형 6","직사각형 7","직사각형 8"],
+      "sort_by_left": true,
+      "value_field": "sweetness",
+      "fill_color_hex": "800000",
+      "empty_color_hex": "CCCCCC"
+    },
+    "acidity_gauge": {
+      "method": "gauge_fill_n_of_5",
+      "group_idx": 4,
+      "rect_names": ["직사각형 11","직사각형 12","직사각형 13","직사각형 14","직사각형 15"],
+      "sort_by_left": true,
+      "value_field": "acidity",
+      "fill_color_hex": "800000",
+      "empty_color_hex": "CCCCCC"
+    },
+    "body_gauge": {
+      "method": "gauge_fill_n_of_5",
+      "group_idx": 5,
+      "rect_names": ["직사각형 18","직사각형 19","직사각형 20","직사각형 21","직사각형 22"],
+      "sort_by_left": true,
+      "value_field": "body",
+      "fill_color_hex": "800000",
+      "empty_color_hex": "CCCCCC"
+    },
+    "wine_image": {
+      "method": "replace_picture",
+      "shape_idx": 0,
+      "source_field": "wine_image_path"
+    },
+    "winery_logo": {
+      "method": "replace_picture",
+      "shape_idx": 31,
+      "source_field": "winery_logo_path"
+    }
+  },
+  "preserve_shapes": [1, 2, 7, 9, 11, 14, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29],
+  "notes": [
+    "shape[1]: 푸터 그림 (신동와인 영역) 보존",
+    "shape[21]: 신동와인 푸터 텍스트 보존",
+    "라벨/구분선/배경은 모두 보존"
+  ]
+}

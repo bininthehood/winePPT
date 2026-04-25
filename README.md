@@ -299,10 +299,47 @@ sudo apt install libreoffice       # Ubuntu
 ├── scripts/
 │   └── generate_test_data.py              # 100개 테스트 데이터 생성기
 ├── src/
-│   ├── ppt_builder.py                     # 첫 실행 시 생성
-│   └── template_map.json                  # 첫 실행 시 생성, 검토 후 확정
+│   ├── ppt_builder.py                     # python-pptx 빌드
+│   ├── template_map.json                  # 첫 실행 시 생성, 검토 후 확정
+│   ├── winery_cache.py                    # 와이너리 단위 정보 캐시
+│   ├── wiki_fetcher.py                    # Wikipedia 결정적 fetch
+│   ├── writer_helpers.py                  # winemaking/selling_points 자동 생성
+│   ├── qa.py                              # 단건+배치 QA (LLM 무관)
+│   └── regenerate.py                      # builder+qa 재실행 CLI
 ├── output/                                # 생성된 PPT (gitignore)
 └── _workspace/                            # 중간 산출물 (gitignore)
+```
+
+---
+
+## 토큰 최적화 (Pro 플랜으로도 100건 처리)
+
+LLM 호출을 최소화하기 위한 5가지 Python 헬퍼:
+
+| 모듈 | 역할 | 효과 |
+|------|------|------|
+| `src/winery_cache.py` | 와이너리 단위 정보 캐시 | 100건 = 21와이너리 → producer_story LLM 호출 79회 절약 |
+| `src/wiki_fetcher.py` | Wikipedia에서 region/founded/varietals 결정적 추출 | researcher 검색 1~2회 절약/와인 |
+| `src/writer_helpers.py` | winemaking/selling_points/region_text 자동 생성 | content-writer 슬롯 3개 LLM 무관 |
+| `src/qa.py` | 정규식·통계 기반 단건+배치 QA | uniformity-qa 100% Python (LLM 0회) |
+| `src/regenerate.py` | merged.json 기반 builder+qa 재실행 | 템플릿 수정 후 재빌드 시 LLM 0회 |
+
+### 와인당 토큰 추정
+
+| 시나리오 | 와인당 평균 | 100건 합 |
+|----------|---------|---------|
+| 최적화 전 | ~150K | ~15M |
+| 최적화 후 (현재) | ~25~40K | ~2.5~4M |
+| 재실행 (`regenerate.py`) | ~3K | ~300K |
+
+### 캐시 사용 예시
+
+```bash
+python -m src.winery_cache list           # 캐시된 와이너리 목록
+python -m src.winery_cache slug "Antinori"  # 슬러그 확인
+python -m src.wiki_fetcher "Antinori"      # Wiki에서 직접 fetch
+python -m src.qa batch                     # 모든 와인 일괄 QA
+python -m src.regenerate all               # 모든 PPT 재빌드 (LLM 0회)
 ```
 
 ---

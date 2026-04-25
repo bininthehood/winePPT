@@ -195,7 +195,38 @@ xlsx에 `wine_image_filename: "XXFOO.png"` 있는데 파일 부재.
 
 ## 주의
 
-- `python-pptx`, `openpyxl` 필요. `pip install -r requirements.txt`
+- `python-pptx`, `openpyxl`, `requests` 필요. `pip install -r requirements.txt`
 - 첫 와인 처리 시 `src/template_map.json` 미존재면 ppt-builder가 분석 후 **사용자 검토 요청**. 검토 없는 자동 진행 금지.
 - 배치 시작 전 1건 dry-run으로 매핑 확정 후 본격 배치 진행 권장.
 - xlsx 파일 경로는 기본 `data/wines/test_list.xlsx`. 사용자가 다른 파일 지정하면 그것 사용.
+
+## 토큰 최적화 모드 (권장)
+
+Python 헬퍼를 적극 활용하여 LLM 호출을 최소화한다.
+
+| 도구 | 역할 | LLM 대체 |
+|------|------|---------|
+| `src/winery_cache.py` | 와이너리 단위 정보 캐시 (21개 와이너리에 100건 처리해도 producer_story 21회만 작성) | 79회 LLM 호출 절약 |
+| `src/wiki_fetcher.py` | Wikipedia에서 region/founded/varietals 결정적 추출 | researcher 검색 1~2회 절약 |
+| `src/writer_helpers.py` | winemaking/selling_points/region_text 자동 생성 | content-writer 부분 대체 |
+| `src/qa.py` | 단건+배치 검증 (정규식·통계·diff) | uniformity-qa 100% Python |
+| `src/regenerate.py` | merged.json 기반 builder+qa 재실행 | 템플릿 수정 시 LLM 호출 0회 |
+
+### 권장 실행 흐름
+
+1. **신규 배치 (초기 실행)**:
+   - 각 와인 처리 전 캐시 확인 → wiki fetch → 부족분만 LLM 검색
+   - content-writer는 헬퍼로 winemaking/selling_points/region_text 우선 채우고, 비창의 슬롯에만 LLM 사용
+   - 캐시 갱신
+2. **재빌드 (템플릿/매핑 수정 후)**:
+   - `python -m src.regenerate all` — LLM 0회, 모든 PPT 재생성
+3. **부분 와인 추가**:
+   - 새 와인만 신규 흐름. 기존 와인은 캐시·merged.json에서 즉시 사용
+
+### 예상 토큰 (100건, 21 와이너리 가정)
+
+| 모드 | 와인당 평균 | 총합 |
+|------|---------|------|
+| 최적화 전 (Opus 단일) | ~150K | ~15M |
+| 캐시 + Wiki + Python 헬퍼 적용 | ~25~40K | ~2.5~4M |
+| 재실행 (regenerate) | ~3K | ~300K |

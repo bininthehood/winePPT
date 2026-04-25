@@ -17,7 +17,7 @@ _workspace_prev/
 
 # 사용자 데이터 (실제 와인 리스트/이미지/로고는 추적 안 함)
 data/wines/*
-!data/wines/list.example.csv
+!data/wines/.gitkeep
 data/images/*
 !data/images/.gitkeep
 data/logos/*
